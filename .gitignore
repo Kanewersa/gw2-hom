@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# ArenaNet's UI font: private builds only, never commit
+public/fonts/Menomonia.ttf
+# mockups embed the font
+docs/mockup.html
+docs/mockup-v1.html

@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gw2-hom mockup v2</title>
+<style>
+@font-face { font-family: "Menomonia"; src: url(data:font/ttf;base64,__MENOMONIA_B64__) format("truetype"); }
+:root {
+  --page: #0b0c0d;
+  --win: #1d1f22;
+  --win-deep: #141517;
+  --row: #222428;
+  --row-alt: #1e2023;
+  --row-hover: #2a2c30;
+  --gap: #050505;
+  --edge: #3b3e42;
+  --text: #f2efe8;
+  --text-2: #c9c6bd;
+  --muted: #8d8a82;
+  --cream: #ead7a1;
+  --orange: #f2a43a;
+  --green: #95d653;
+  --gold-line: #d6b04a;
+  --bar-fill-a: #8a6a26;
+  --bar-fill-b: #c9a24f;
+  --bar-empty: #2d2e30;
+  --red: #c8202d;
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='a' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .075 0'/></filter><filter id='b' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .32 0'/></filter><rect width='100%' height='100%' filter='url(%23a)'/><rect width='100%' height='100%' filter='url(%23b)'/></svg>");
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(ellipse at 50% 20%, #23262a 0%, var(--page) 70%);
+  color: var(--text);
+  font: 15px/1.35 "Menomonia", "Trebuchet MS", sans-serif;
+  padding: 28px 16px;
+}
+button, input, select { font: inherit; color: inherit; }
+img { display: block; }
+a { color: inherit; }
+
+/* ---------- frame ---------- */
+.frame {
+  position: relative; max-width: 1240px; height: min(860px, calc(100vh - 56px)); min-height: 620px;
+  margin: 0 auto; display: grid; grid-template-columns: 54px 1fr;
+}
+.frame::before, .frame::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.frame::before { inset: -12px -12px -14px -10px; background: #4a4d51; filter: url(#ragged); opacity: .55; }
+.frame::after { inset: -6px; background: #0e0f10; filter: url(#ragged); }
+
+/* ---------- tab strip ---------- */
+.strip { background: #060606; padding-top: 74px; display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 2; }
+.strip button {
+  width: 54px; height: 50px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; opacity: .75; position: relative;
+}
+.strip button:hover { opacity: 1; }
+.strip button.on { opacity: 1; background: linear-gradient(90deg, #3d4044, #2a2c2f); width: 62px; margin-left: -8px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px #000; }
+.strip svg { width: 28px; height: 28px; fill: #e9e6df; }
+.strip .bottom { margin-top: auto; margin-bottom: 10px; }
+
+/* ---------- window ---------- */
+.win { background: var(--grain), var(--win); display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.head { display: flex; align-items: center; gap: 14px; height: 54px; padding: 0 14px 0 84px; background: var(--grain), linear-gradient(180deg, #17181a, #101112); border-bottom: 1px solid var(--gap); position: relative; flex: none; }
+.crest { position: absolute; left: -34px; top: -26px; width: 104px; height: 104px; z-index: 3; filter: drop-shadow(0 4px 6px rgba(0,0,0,.85)); }
+.head h1 { margin: 0; font-weight: 400; font-size: 29px; color: var(--cream); text-shadow: 0 1px 3px #000; }
+.head .sub { color: var(--text); font-size: 15px; }
+.head .key { color: var(--text-2); font-size: 14px; }
+.head .grow { flex: 1; }
+.acct { text-align: right; font-size: 13px; color: var(--muted); line-height: 1.3; }
+.acct b { font-weight: 400; color: var(--text); font-size: 14px; }
+.x { width: 24px; height: 24px; border: 1px solid #a9a7a1; display: grid; place-items: center; cursor: pointer; background: #0a0a0a; }
+.x svg { width: 12px; height: 12px; stroke: #e8e6e0; stroke-width: 2.4; }
+
+.btn {
+  background: linear-gradient(180deg, #e6e1d5 0%, #c7c1b3 55%, #aaa496 100%);
+  color: #161616; border: 1px solid #1a1a1a; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 0 #000;
+  padding: 3px 14px; cursor: pointer; font-size: 14px; white-space: nowrap; text-decoration: none; display: inline-block;
+}
+.btn:hover { background: linear-gradient(180deg, #f6f2e8 0%, #d8d2c4 55%, #b9b3a5 100%); }
+.btn:active { transform: translateY(1px); }
+
+.view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.view.on { display: flex; }
+
+/* ---------- amber band ---------- */
+.band {
+  flex: none; display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: center;
+  padding: 14px 18px; border-bottom: 1px solid var(--gap);
+  background: var(--grain), radial-gradient(ellipse 60% 140% at 8% 30%, rgba(214,135,40,.55), rgba(120,70,20,.18) 55%, transparent 80%), linear-gradient(180deg, #24211d, #1a1b1d);
+}
+.total { display: flex; gap: 14px; align-items: center; }
+.total img { width: 56px; height: 56px; border: 1px solid #000; box-shadow: 0 0 0 1px #6b5a35; }
+.big { font-size: 34px; color: var(--orange); text-shadow: 0 2px 3px #000; line-height: 1; }
+.big small { font-size: 20px; color: var(--text-2); }
+.total .lbl { color: var(--text); margin-top: 2px; }
+.total .meter { margin-top: 7px; width: 210px; }
+.wins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.win-tile {
+  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; text-align: left;
+  background: rgba(10,10,11,.55); border: 1px solid #34363a; padding: 8px 10px; cursor: pointer; min-width: 0;
+}
+.win-tile:hover { border-color: var(--gold-line); background: rgba(30,27,20,.7); }
+.win-tile img { width: 40px; height: 40px; }
+.win-tile .t { color: var(--text-2); font-size: 13px; }
+.win-tile .v { font-size: 19px; color: var(--text); display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+
+/* ---------- split: categories + results ---------- */
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px 1fr; }
+.cats { background: rgba(0,0,0,.28); border-right: 1px solid var(--gap); display: flex; flex-direction: column; min-height: 0; }
+.search { margin: 10px 10px 6px; display: flex; align-items: center; background: #121314; border: 1px solid #3a3b3d; }
+.search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; padding: 5px 8px; font-size: 14px; }
+.search input::placeholder { color: #7d7b76; }
+.search svg { width: 16px; height: 16px; margin-right: 7px; stroke: #c9a24f; fill: none; stroke-width: 2.2; }
+.cat-label { padding: 6px 12px; color: var(--text); background: linear-gradient(90deg, #2a2c2f, transparent); margin: 4px 0 2px; }
+.cat-list { overflow: auto; flex: 1; padding-bottom: 8px; }
+.cat {
+  display: flex; align-items: center; gap: 10px; width: 100%; border: 0; text-align: left; cursor: pointer;
+  background: var(--row-alt); padding: 0 10px 0 12px; height: 40px; border-bottom: 1px solid var(--gap); color: var(--cream);
+}
+.cat:nth-child(odd) { background: var(--row); }
+.cat:hover { background: var(--row-hover); }
+.cat.on { background: linear-gradient(90deg, #55575b, #34363a 60%, #2a2c2f); color: #fff; }
+.cat img { width: 26px; height: 26px; }
+.cat .nm { flex: 1; }
+.cat .n { color: var(--muted); font-size: 13px; }
+.cat.on .n { color: var(--text-2); }
+.cat .tri { width: 0; height: 0; border-left: 5px solid #ddd; border-top: 4px solid transparent; border-bottom: 4px solid transparent; margin-right: 2px; transition: transform .12s; }
+.cat .tri.open { transform: rotate(90deg); }
+.cat.sub { height: 32px; padding-left: 30px; font-size: 14px; color: var(--text-2); }
+.cat.sub img { width: 20px; height: 20px; }
+.cat.sub.on { color: #fff; }
+.cat.more { color: var(--muted); font-size: 13px; height: 28px; padding-left: 30px; }
+
+.results { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.rhead { flex: none; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; background: #2a2d31; border-bottom: 1px solid var(--gap); }
+.rhead .burger { width: 18px; height: 14px; background: linear-gradient(#e8e6e0 0 2px, transparent 2px 6px, #e8e6e0 6px 8px, transparent 8px 12px, #e8e6e0 12px 14px); }
+.rhead .ttl { font-size: 18px; }
+.rhead .cnt { color: var(--muted); font-size: 13px; }
+.rhead .grow { flex: 1; }
+.rhead label { color: var(--text-2); font-size: 14px; display: flex; align-items: center; gap: 6px; }
+select {
+  appearance: none; background: #050505 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0h10L5 6z' fill='%23eeeeee'/></svg>") no-repeat right 8px center;
+  border: 1px solid #3b3c3e; padding: 3px 28px 3px 8px; font-size: 14px; cursor: pointer;
+}
+.rows { flex: 1; overflow: auto; padding: 6px 8px 14px; }
+.empty { color: var(--muted); padding: 30px; text-align: center; }
+
+.row {
+  display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center;
+  padding: 6px 10px 6px 6px; margin-bottom: 3px; background: linear-gradient(180deg, #25272b, #202225); border: 1px solid #111; cursor: pointer;
+}
+.row:hover { background: linear-gradient(180deg, #2d3034, #25272a); }
+.row.open { border-color: #6c5a2e; background: linear-gradient(180deg, #2e2a22, #232220); }
+.row .ic { width: 46px; height: 46px; border: 1px solid #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.row .nm { font-size: 16px; }
+.row .how { font-size: 13px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 2px; }
+.how span { display: inline-flex; align-items: center; gap: 4px; }
+.how img { width: 16px; height: 16px; }
+.row .price { text-align: right; font-size: 15px; white-space: nowrap; }
+.row .price .sub { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.row .price .ok { color: var(--green); }
+.row.owned { opacity: .55; }
+.row.owned .price { color: var(--green); }
+.amt { display: inline-flex; align-items: center; gap: 2px; }
+.amt + .amt { margin-left: 6px; }
+.amt img { width: 15px; height: 15px; }
+.coin { width: 13px; height: 13px; margin: 0 3px 0 1px; display: inline-block; vertical-align: -2px; }
+.detail { grid-column: 1 / -1; border-top: 1px solid #3b352a; margin-top: 6px; padding: 8px 2px 2px 58px; display: grid; grid-template-columns: 1fr auto; gap: 12px; cursor: default; }
+.detail .dh { color: var(--text-2); font-size: 13px; margin-bottom: 4px; }
+.detail ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; }
+.detail li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.detail li > img { width: 18px; height: 18px; }
+.detail .hist { color: var(--muted); }
+.detail .api { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.detail .acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.have { font-size: 12px; color: var(--muted); }
+.have.ok { color: var(--green); }
+
+.meter { height: 5px; background: var(--bar-empty); border: 1px solid #000; position: relative; }
+.meter i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--bar-fill-a), var(--bar-fill-b)); }
+.meter i::after { content: ""; position: absolute; right: -1px; top: -2px; width: 3px; height: 7px; background: #fff6d8; box-shadow: 0 0 6px 2px rgba(255,232,170,.6); }
+
+/* ---------- objectives ---------- */
+.obj-list { flex: 1; overflow: auto; padding: 8px 10px 16px; display: grid; gap: 6px; align-content: start; }
+.obj {
+  display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px 12px 10px;
+  background: var(--grain), linear-gradient(180deg, #26282b, #1f2124); border: 1px solid #0a0a0a; box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.obj.done { background: var(--grain), radial-gradient(ellipse 50% 160% at 0% 50%, rgba(201,150,60,.35), transparent 70%), linear-gradient(180deg, #2c2a25, #222120); border-color: #6e5a2c; }
+.obj .oi { width: 56px; height: 56px; border: 1px solid #000; box-shadow: 0 0 0 1px #4d4a44; justify-self: center; }
+.obj h3 { margin: 0; font-weight: 400; font-size: 18px; }
+.obj p { margin: 3px 0 6px; color: var(--text-2); font-size: 14px; }
+.obj .st { display: flex; gap: 12px; align-items: baseline; font-size: 14px; margin-bottom: 6px; }
+.obj .st em { font-style: italic; color: var(--cream); }
+.obj .src { color: var(--muted); font-size: 12px; }
+.tiers { position: relative; height: 7px; }
+.tiers .meter { position: absolute; inset: 1px 0 1px 0; }
+.tick { position: absolute; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%) rotate(45deg); background: #3a3b3d; border: 1px solid #000; }
+.tick.reached { background: #e9d9a8; }
+.tick.ann { box-shadow: 0 0 0 2px var(--gold-line); }
+.obj .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 120px; }
+.manual { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.manual input, .rhead input[type=checkbox] { accent-color: #c9a24f; }
+.locked { color: #6f6d68 !important; }
+.lock { width: 22px; height: 22px; fill: #57595c; }
+
+/* ---------- settings ---------- */
+.settings { padding: 24px 28px; max-width: 720px; }
+.settings h2 { font-weight: 400; font-size: 20px; margin: 0 0 6px; }
+.settings p { color: var(--text-2); margin: 6px 0 14px; }
+.keyrow { display: flex; gap: 8px; }
+.keyrow input { flex: 1; background: #121314; border: 1px solid #3a3b3d; padding: 5px 8px; font-size: 13px; outline: 0; }
+.keyrow input:focus { border-color: var(--gold-line); }
+.note-box { border: 1px solid var(--gold-line); background: rgba(0,0,0,.35); padding: 10px 12px; margin-top: 14px; font-size: 14px; color: var(--text-2); }
+.perm { display: inline-block; margin-right: 10px; }
+.perm.ok { color: var(--green); }
+.perm.no { color: #e0675f; }
+.status { margin-top: 10px; font-size: 14px; color: var(--text-2); min-height: 20px; }
+
+.rows::-webkit-scrollbar, .cat-list::-webkit-scrollbar, .obj-list::-webkit-scrollbar { width: 12px; }
+.rows::-webkit-scrollbar-track, .cat-list::-webkit-scrollbar-track, .obj-list::-webkit-scrollbar-track { background: #0d0e0f; border-left: 1px solid #000; }
+.rows::-webkit-scrollbar-thumb, .cat-list::-webkit-scrollbar-thumb, .obj-list::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #8d8b85, #c9c6be 50%, #8d8b85); border: 2px solid #0d0e0f; }
+
+.foot { max-width: 1240px; margin: 18px auto 0; color: #6c6a65; font-size: 12px; }
+
+@media (max-width: 980px) {
+  body { padding: 16px; }
+  .frame { height: auto; grid-template-columns: 1fr; }
+  .strip { flex-direction: row; padding: 0 0 0 80px; }
+  .strip button.on { width: 54px; margin-left: 0; }
+  .strip .bottom { margin: 0 0 0 auto; }
+  .band, .split { grid-template-columns: 1fr; }
+  .wins { grid-template-columns: 1fr; }
+  .cats { max-height: 300px; }
+  .rows, .obj-list { max-height: 70vh; }
+  .head .key, .acct { display: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ragged" x="-3%" y="-3%" width="106%" height="106%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <linearGradient id="crestA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf9f4"/><stop offset="1" stop-color="#bdb7ab"/></linearGradient>
+  <linearGradient id="crestB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9d4c8"/><stop offset="1" stop-color="#8a857b"/></linearGradient>
+</svg>
+
+<div class="frame">
+  <nav class="strip" aria-label="Sections">
+    <button type="button" data-view="objectives" title="Objectives" class="on">
+      <svg viewBox="0 0 32 32"><path d="M16 2l11 4.5-1 13C25 25 21 28.5 16 30.5 11 28.5 7 25 6 19.5L5 6.5z"/><path d="M16 8l2.2 5.6 6 .3-4.7 3.8 1.6 5.8L16 20.2l-5.1 3.3 1.6-5.8-4.7-3.8 6-.3z" fill="#060606"/></svg>
+    </button>
+    <button type="button" data-view="minis" title="Miniatures">
+      <svg viewBox="0 0 32 32"><ellipse cx="16" cy="21" rx="7" ry="6"/><ellipse cx="7.5" cy="13" rx="3" ry="3.8"/><ellipse cx="24.5" cy="13" rx="3" ry="3.8"/><ellipse cx="12" cy="7.5" rx="2.8" ry="3.6"/><ellipse cx="20" cy="7.5" rx="2.8" ry="3.6"/></svg>
+    </button>
+    <button type="button" data-view="settings" title="Settings" class="bottom">
+      <svg viewBox="0 0 32 32"><path d="M14 2h4l.7 3.6 2.6 1.1 3-2.1 2.9 2.9-2.1 3 1.1 2.6L30 14v4l-3.6.7-1.1 2.6 2.1 3-2.9 2.9-3-2.1-2.6 1.1L18 30h-4l-.7-3.6-2.6-1.1-3 2.1-2.9-2.9 2.1-3-1.1-2.6L2 18v-4l3.6-.7 1.1-2.6-2.1-3 2.9-2.9 3 2.1 2.6-1.1zM16 11a5 5 0 100 10 5 5 0 000-10z"/></svg>
+    </button>
+  </nav>
+
+  <div class="win">
+    <header class="head">
+      <svg class="crest" viewBox="0 0 104 104" aria-hidden="true">
+        <path d="M52 6l36 14-3 42c-3 18-16 30-33 36-17-6-30-18-33-36L16 20z" fill="url(#crestB)" stroke="#3d3a35" stroke-width="2"/>
+        <path d="M52 15l27 11-2 34c-3 13-12 22-25 27-13-5-22-14-25-27l-2-34z" fill="url(#crestA)"/>
+        <path d="M52 24l5 15h16l-13 9 5 16-13-10-13 10 5-16-13-9h16z" fill="#c9c2b3" stroke="#7d786e" stroke-width="1.2"/>
+        <circle cx="52" cy="46" r="6" fill="#f7f4ec" stroke="#7d786e"/>
+      </svg>
+      <h1>Hall of Monuments</h1>
+      <span class="sub" id="sub">Objectives</span>
+      <span class="key">[Shift + G]</span>
+      <span class="grow"></span>
+      <div class="acct" id="acct"></div>
+      <button type="button" class="btn" id="acctBtn"></button>
+      <div class="x" title="Close"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></div>
+    </header>
+
+    <!-- objectives -->
+    <section class="view on" id="view-objectives">
+      <div class="split">
+        <aside class="cats">
+          <div class="search"><input placeholder="Search..." aria-label="Search objectives" id="objSearch"><svg viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4.5 4.5"/></svg></div>
+          <div class="cat-label">Reward Sets</div>
+          <div class="cat-list">
+            <button type="button" class="cat on"><span class="nm">Announced</span><span class="n" id="annCount"></span></button>
+            <button type="button" class="cat locked"><svg class="lock" viewBox="0 0 22 22"><path d="M5 10V7a6 6 0 0112 0v3h1v11H4V10zm3 0h6V7a3 3 0 00-6 0z"/></svg><span class="nm">Revealed on Dec 8</span></button>
+          </div>
+        </aside>
+        <main class="results">
+          <div class="rhead"><span class="burger"></span><span class="ttl">Objectives</span><span class="cnt">Progress is demo data until you add an API key</span><span class="grow"></span>
+            <label>Sort: <select id="objSort"><option value="progress">Progress</option><option value="name">Name</option></select></label>
+          </div>
+          <div class="obj-list" id="objList"></div>
+        </main>
+      </div>
+    </section>
+
+    <!-- minis -->
+    <section class="view" id="view-minis">
+      <div class="band">
+        <div class="total">
+          <img id="totalIcon" alt="">
+          <div>
+            <div class="big" id="ownedBig"></div>
+            <div class="lbl">Miniatures unlocked</div>
+            <div class="meter"><i id="ownedBar"></i></div>
+          </div>
+        </div>
+        <div class="wins" id="wins"></div>
+      </div>
+      <div class="split">
+        <aside class="cats">
+          <div class="search"><input placeholder="Search..." aria-label="Search miniatures" id="miniSearch"><svg viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4.5 4.5"/></svg></div>
+          <div class="cat-label">Sources</div>
+          <div class="cat-list" id="cats"></div>
+        </aside>
+        <main class="results">
+          <div class="rhead">
+            <span class="burger"></span><span class="ttl" id="ttl"></span><span class="cnt" id="cnt"></span><span class="grow"></span>
+            <label>Show: <select id="show"><option value="missing">Missing</option><option value="owned">Unlocked</option><option value="all">All</option></select></label>
+            <label>Sort: <select id="sort"><option value="cheap">Cheapest first</option><option value="name">Name</option><option value="new">Newest</option></select></label>
+          </div>
+          <div class="rows" id="rows"></div>
+        </main>
+      </div>
+    </section>
+
+    <!-- settings -->
+    <section class="view" id="view-settings">
+      <div class="settings">
+        <h2>API key</h2>
+        <p>Create a key at account.arena.net/applications with the <b>account</b>, <b>progression</b>, <b>unlocks</b> and <b>wallet</b> permissions. The mockup sends it only to api.guildwars2.com and keeps it in this browser.</p>
+        <div class="keyrow"><input id="keyInput" placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXXXXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="keySave">Connect</button><button type="button" class="btn" id="keyClear">Use demo data</button></div>
+        <div class="status" id="keyStatus"></div>
+        <div class="note-box" id="dataNote"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="foot">gw2-hom mockup v2. Miniature data: GW2 API and Guild Wars 2 Wiki, built __GENERATED__. Prices are from that day. Without an API key, unlocked minis and wallet are demo data.</div>
+
+<script>
+const D = __DATA__;
+const R = "https://render.guildwars2.com/file/";
+const ic = p => p ? `${R}${p}.png` : "";
+const ICON = {
+  tp: "1608A16AF9B0EEE466699380AA30F54A36A0EEDA/102496",
+  vendor: "061298EB40D97DEC6C73F7631BE2393ECAB50B4E/240662",
+  forge: "0A294B967DFAF499263F0EE76163566543EEC470/866143",
+  fest: "FCC165DB616D50C24812E74914B02D45E10B5A9F/1013044",
+  gem: "086CF7BC17BC0106A4B15F61213EDB68A2A874AB/502064",
+  blc: "0E779D50EB0C0C78DDF47AD2000F22667418485A/1423779",
+  ach: "CD94B9A33CD82E9C7BBE59ADB051CE7CE00929AC/42679",
+  coll: "109A0AE76FCA3EBC03039BA668B90142CAB0DDA2/866109",
+  other: "25B230711176AB5728E86F5FC5F0BFAE48B32F6E/97461",
+  all: "046CCFBB2A9AFF53A9C3FFE9BD5D90C7F805B912/831435",
+  vista: "A2C16AF497BA3A0903A0499FFBAF531477566F10/358415",
+  complete: "5A4E663071250EC72668C09E3C082E595A380BF7/528724",
+  heropoint: "B4EC6BB3FDBC42557C3CAE0CAA9E57EBF9E462E3/156626",
+  wvw: "2BBA251A24A2C1A0A305D561580449AF5B55F54F/338457",
+  legendary: "CE3AF0B7B9BB6244726779F5B6A930541BA6C15F/456031",
+};
+const SOURCES = [
+  ["all", "All miniatures"], ["tp", "Trading Post"], ["vendor", "Vendors"], ["ach", "Achievements"],
+  ["coll", "Collections"], ["forge", "Mystic Forge"], ["fest", "Festivals"], ["blc", "Black Lion"],
+  ["gem", "Gem Store"], ["other", "Other"],
+];
+const RARITY = ["#aaaaaa", "#ffffff", "#62a4da", "#3aae27", "#fcd00b", "#ffa405", "#fb3e8d", "#a855e0"];
+const GOAL = 400;
+const BY_ID = new Map(D.minis.map(m => [m.id, m]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// ---------- state ----------
+const DEMO_WALLET = { "Coin": 2345678, "Karma": 1250000, "Laurel": 180, "Magnetite Shard": 950, "Unbound Magic": 12400,
+  "Volatile Magic": 8300, "PvP League Ticket": 4, "WvW Skirmish Claim Ticket": 1200, "Guild Commendation": 40,
+  "Trade Contract": 600, "Imperial Favor": 3000 };
+function demoOwned() {
+  const scored = D.minis.map(m => [((Math.imul(m.id, 2654435761) >>> 0) % 1000) + (m.o > 3000 ? 700 : 0), m.id]);
+  scored.sort((a, b) => a[0] - b[0]);
+  return new Set(scored.slice(0, 312).map(x => x[1]));
+}
+function demoWallet() {
+  const w = new Map();
+  for (const [name, v] of Object.entries(DEMO_WALLET)) { const c = D.currencies[name]; if (c && c.wallet) w.set(c.wallet, v); }
+  return w;
+}
+const S = {
+  view: "objectives", source: "all", currency: null, allCurrencies: false, show: "missing", sort: "cheap", q: "",
+  open: null, owned: demoOwned(), wallet: demoWallet(), account: null, refreshed: null, ach: null,
+};
+
+// ---------- money and costs ----------
+function coins(c) {
+  const g = Math.floor(c / 10000), s = Math.floor(c / 100) % 100, k = c % 100;
+  const img = n => `<img class="coin" src="${ic(D.coins[n])}" alt="">`;
+  let h = "";
+  if (g) h += `${g.toLocaleString("en")}${img("gold")}`;
+  if (g < 100 && (s || (g && k))) h += `${s}${img("silver")}`;
+  if (g < 10 && (k || (!g && !s))) h += `${k}${img("copper")}`;
+  return `<span class="amt">${h}</span>`;
+}
+function curName(n) { return n === "Coin" ? "Gold" : n; }
+function amount(a, cur) {
+  if (cur === "Coin") return coins(a);
+  const c = D.currencies[cur] || {};
+  return `<span class="amt" title="${esc(cur)}">${Number(a).toLocaleString("en")}${c.icon ? `<img src="${ic(c.icon)}" alt="">` : ` ${esc(cur)}`}</span>`;
+}
+const costHTML = cost => cost.every(([a]) => !a) ? "Free" : cost.filter(([a]) => a).map(([a, c]) => amount(a, c)).join("");
+const offerHTML = o => `${costHTML(o[1])}${o[4] ? ` <span class="have">needs ${esc(o[4])}</span>` : ""}`;
+function have(cur) { const c = D.currencies[cur]; return c && c.wallet ? (S.wallet.get(c.wallet) ?? 0) : null; }
+function affordable(offer) { return !offer[4] && offer[1].every(([a, c]) => { const h = have(c); return h != null && h >= a; }); }
+const liveOffers = m => m.v.filter(o => !o[2]);
+const vendorName = v => { const [a, b] = v.split("/"); return esc(a) + (b ? ` <span class="have">(${esc(b)})</span>` : ""); };
+const bestOffer = (m, kind) => {
+  const offers = liveOffers(m).filter(o => !kind || o[3] === kind)
+    .filter(o => !S.currency || o[1].some(c => c[1] === S.currency));
+  return offers.find(affordable) || offers[0];
+};
+
+// ---------- filtering ----------
+function baseMatch(m) {
+  const owned = S.owned.has(m.id);
+  if (S.show === "missing" && owned) return false;
+  if (S.show === "owned" && !owned) return false;
+  if (S.q && !m.n.toLowerCase().includes(S.q)) return false;
+  return true;
+}
+function sourceMatch(m) {
+  if (S.source === "all") return true;
+  if (!m.s.includes(S.source)) return false;
+  if (S.source === "vendor" && S.currency) return liveOffers(m).some(o => o[3] === "vendor" && o[1].some(c => c[1] === S.currency));
+  return true;
+}
+function cheapKey(m) {
+  if (m.g != null) return [0, m.g];
+  const offers = liveOffers(m).filter(o => o[3] !== "gem");
+  if (offers.some(affordable)) return [1, 0];
+  if (offers.length) return [2, 0];
+  return [3, 0];
+}
+function sorted(list) {
+  const byName = (a, b) => a.n.localeCompare(b.n);
+  if (S.sort === "name") return list.sort(byName);
+  if (S.sort === "new") return list.sort((a, b) => b.o - a.o);
+  return list.map(m => [cheapKey(m), m]).sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || byName(a[1], b[1])).map(x => x[1]);
+}
+
+// ---------- minis view ----------
+function renderBand() {
+  const n = S.owned.size, need = Math.max(0, GOAL - n);
+  document.getElementById("ownedBig").innerHTML = `${n} <small>/ ${GOAL}</small>`;
+  document.getElementById("ownedBar").style.width = Math.min(100, 100 * n / GOAL) + "%";
+  const missing = D.minis.filter(m => !S.owned.has(m.id));
+  const priced = missing.filter(m => m.g != null).sort((a, b) => a.g - b.g);
+  const take = priced.slice(0, need);
+  const total = take.reduce((s, m) => s + m.g, 0);
+  const afford = missing.filter(m => liveOffers(m).some(o => o[3] !== "gem" && affordable(o))).length;
+  const fest = missing.filter(m => m.s.includes("fest")).length;
+  const tiles = [
+    { icon: ICON.tp, t: need ? `Cheapest ${need} to reach ${GOAL}` : `You have ${GOAL}+`, v: need ? coins(Math.round(total / 10000) * 10000) : "Done", act: () => setSource("all", "cheap") },
+    { icon: ICON.vendor, t: "Vendor minis you can afford", v: `${afford}`, act: () => setSource("vendor", "cheap") },
+    { icon: ICON.fest, t: "Festival minis · Wintersday from Dec 8", v: `${fest}`, act: () => setSource("fest", "cheap") },
+  ];
+  const wins = document.getElementById("wins");
+  wins.innerHTML = tiles.map((t, i) => `<button type="button" class="win-tile" data-i="${i}"><img src="${ic(t.icon)}" alt=""><div><div class="t">${t.t}</div><div class="v">${t.v}</div></div></button>`).join("");
+  wins.querySelectorAll(".win-tile").forEach(b => b.onclick = tiles[b.dataset.i].act);
+}
+
+function setSource(src, sort) {
+  S.source = src; S.currency = null; S.open = null;
+  if (sort) { S.sort = sort; document.getElementById("sort").value = sort; }
+  S.show = "missing"; document.getElementById("show").value = "missing";
+  renderMinis();
+  document.getElementById("rows").scrollTop = 0;
+}
+
+function renderCats() {
+  const base = D.minis.filter(baseMatch);
+  const count = k => k === "all" ? base.length : base.filter(m => m.s.includes(k)).length;
+  let html = "";
+  for (const [k, label] of SOURCES) {
+    const n = count(k);
+    if (!n && k !== "all" && S.source !== k) continue;
+    const tri = k === "vendor" ? `<span class="tri ${S.source === "vendor" ? "open" : ""}"></span>` : "";
+    html += `<button type="button" class="cat ${S.source === k && !S.currency ? "on" : ""}" data-src="${k}"><img src="${ic(ICON[k])}" alt=""><span class="nm">${label}</span><span class="n">${n}</span>${tri}</button>`;
+    if (k === "vendor" && S.source === "vendor") {
+      const per = new Map();
+      for (const m of base) for (const o of liveOffers(m)) if (o[3] === "vendor") for (const [, c] of o[1]) per.set(c, (per.get(c) || new Set()).add(m.id));
+      const list = [...per].map(([c, set]) => [c, set.size]).sort((a, b) => b[1] - a[1]);
+      const shown = S.allCurrencies ? list : list.slice(0, 7);
+      for (const [c, n2] of shown) {
+        const icon = c === "Coin" ? D.coins.gold : (D.currencies[c] || {}).icon;
+        html += `<button type="button" class="cat sub ${S.currency === c ? "on" : ""}" data-cur="${esc(c)}"><img src="${ic(icon)}" alt=""><span class="nm">${esc(curName(c))}</span><span class="n">${n2}</span></button>`;
+      }
+      if (list.length > 7) html += `<button type="button" class="cat more" data-more>${S.allCurrencies ? "Fewer currencies" : `All ${list.length} currencies…`}</button>`;
+    }
+  }
+  const cats = document.getElementById("cats");
+  cats.innerHTML = html;
+  cats.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { S.source = b.dataset.src; S.currency = null; S.open = null; renderMinis(); });
+  cats.querySelectorAll("[data-cur]").forEach(b => b.onclick = () => { S.currency = S.currency === b.dataset.cur ? null : b.dataset.cur; S.open = null; renderMinis(); });
+  const more = cats.querySelector("[data-more]");
+  if (more) more.onclick = () => { S.allCurrencies = !S.allCurrencies; renderCats(); };
+}
+
+function howLine(m) {
+  const parts = [], shown = priceOffer(m);
+  const pref = S.source === "all" ? null : S.source;
+  if (m.s.includes("tp") && (!pref || pref === "tp")) parts.push(`<span><img src="${ic(ICON.tp)}" alt="">Trading Post</span>`);
+  for (const kind of pref ? [pref] : ["vendor", "fest", "blc", "gem"]) {
+    const o = bestOffer(m, kind);
+    if (o) { parts.push(`<span>${vendorName(o[0])}${o === shown ? (o[4] ? ` <span class="have">needs ${esc(o[4])}</span>` : "") : ": " + offerHTML(o)}</span>`); if (!pref) break; }
+  }
+  for (const a of m.a) parts.push(`<span><img src="${ic(a[1] ? ICON.coll : ICON.ach)}" alt="">${esc(a[0])}</span>`);
+  if (m.s.includes("forge") && !parts.length) parts.push(`<span><img src="${ic(ICON.forge)}" alt="">Mystic Forge</span>`);
+  if (!parts.length) parts.push(`<span>${m.u ? esc(m.u) : "No details yet, see the wiki"}</span>`);
+  return parts.slice(0, 3).join("");
+}
+
+function priceOffer(m) {
+  if (S.owned.has(m.id)) return null;
+  if (m.g != null && (S.source === "all" || S.source === "tp" || S.source === "forge" || !bestOffer(m, S.source))) return null;
+  return bestOffer(m, S.source === "all" ? null : S.source) || null;
+}
+function priceCell(m) {
+  if (S.owned.has(m.id)) return `Unlocked ✓`;
+  const o = priceOffer(m);
+  if (!o && m.g != null) return `${coins(m.g)}<span class="sub">${m.tp === m.g ? "Trading Post" : "via vendor"}</span>`;
+  if (o && o[4]) return `${costHTML(o[1])}<span class="sub">has a requirement</span>`;
+  if (o && o[3] !== "gem") return `${costHTML(o[1])}<span class="sub ${affordable(o) ? "ok" : ""}">${affordable(o) ? "You can afford it" : "Not enough"}</span>`;
+  if (o) return `${costHTML(o[1])}<span class="sub">Gem Store</span>`;
+  return `<span class="sub">no price</span>`;
+}
+
+function chatLink(itemId) {
+  const b = [2, 1, itemId & 255, (itemId >> 8) & 255, (itemId >> 16) & 255, 0];
+  return `[&${btoa(String.fromCharCode(...b))}]`;
+}
+
+function detailHTML(m) {
+  const lines = [];
+  if (m.tp) lines.push(`<li><img src="${ic(ICON.tp)}" alt="">Trading Post: ${coins(m.tp)} (lowest listing)</li>`);
+  for (const o of m.v) {
+    const hv = o[1].filter(([, c]) => have(c) != null).map(([a, c]) => { const h = have(c); return `<span class="have ${h >= a ? "ok" : ""}">have ${c === "Coin" ? coins(h) : h.toLocaleString("en")}</span>`; }).join(" ");
+    lines.push(`<li class="${o[2] ? "hist" : ""}"><img src="${ic(ICON[o[3]] || ICON.vendor)}" alt="">${vendorName(o[0])}${o[2] ? " (historical)" : ""}: ${offerHTML(o)} ${o[2] || o[4] ? "" : hv}</li>`);
+  }
+  for (const a of m.a) lines.push(`<li><img src="${ic(a[1] ? ICON.coll : ICON.ach)}" alt="">${a[1] ? "Collection" : "Achievement"}: ${esc(a[0])}</li>`);
+  if (m.s.includes("forge")) lines.push(`<li><img src="${ic(ICON.forge)}" alt="">Mystic Forge recipe (ingredients on the wiki)</li>`);
+  const wiki = "https://wiki.guildwars2.com/wiki/" + encodeURIComponent(m.n.replace(/ /g, "_"));
+  return `<div class="detail">
+    <div><div class="dh">How to get it:</div><ul>${lines.join("") || "<li>No structured data. See the wiki.</li>"}</ul>${m.u ? `<div class="api">In-game note: ${esc(m.u)}</div>` : ""}</div>
+    <div class="acts"><a class="btn" href="${wiki}" target="_blank" rel="noopener">Open wiki</a>${m.it ? `<button type="button" class="btn" data-copy="${chatLink(m.it)}">Copy chat link</button>` : ""}</div>
+  </div>`;
+}
+
+function renderRows() {
+  const list = sorted(D.minis.filter(m => baseMatch(m) && sourceMatch(m)));
+  const label = S.currency ? `Vendors: ${curName(S.currency)}` : SOURCES.find(s => s[0] === S.source)[1];
+  document.getElementById("ttl").textContent = label;
+  document.getElementById("cnt").textContent = `${list.length} ${S.show === "owned" ? "unlocked" : S.show === "missing" ? "missing" : "total"}`;
+  const rows = document.getElementById("rows");
+  if (!list.length) { rows.innerHTML = `<div class="empty">Nothing here. Try another source or “Show: All”.</div>`; return; }
+  rows.innerHTML = list.map(m => `
+    <div class="row ${S.owned.has(m.id) ? "owned" : ""} ${S.open === m.id ? "open" : ""}" data-id="${m.id}">
+      <img class="ic" src="${ic(m.i)}" alt="" loading="lazy">
+      <div><div class="nm" style="color:${RARITY[m.r]}">${esc(m.n)}</div><div class="how">${howLine(m)}</div></div>
+      <div class="price">${priceCell(m)}</div>
+      ${S.open === m.id ? detailHTML(m) : ""}
+    </div>`).join("");
+  rows.querySelectorAll(".row").forEach(r => r.onclick = e => {
+    if (e.target.closest(".detail")) return;
+    const id = +r.dataset.id; S.open = S.open === id ? null : id; renderRows();
+  });
+  rows.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
+    navigator.clipboard?.writeText(b.dataset.copy).then(() => { b.textContent = "Copied"; }, () => { b.textContent = b.dataset.copy; });
+  });
+}
+
+function renderMinis() { renderBand(); renderCats(); renderRows(); }
+
+// ---------- objectives ----------
+const OBJ = [
+  { id: "heroics", name: "Master of Heroics", desc: "Reach level 80 with one character on your account.", icon: ICON.ach, tiers: [1], cur: () => S.ach ? (S.ach[690]?.done ? 1 : 0) : 1, src: "Achievement 690" },
+  { id: "btdt", name: "Been There, Done That", desc: "Map-complete all locations in Tyria.", icon: ICON.complete, tiers: [25, 50, 75, 100], cur: () => S.ach ? (S.ach[137]?.current ?? 0) : 73, src: "Achievement 137" },
+  { id: "minis", name: "Miniature Aficionado", desc: "Unlock 400 unique miniatures to your account wardrobe.", icon: ICON.all, tiers: [400], cur: () => S.owned.size, src: "Unlocked miniatures", link: "minis" },
+  { id: "ap", name: "Respected Achiever", desc: "Earn at least 5,000 Achievement Points.", icon: ICON.heropoint, tiers: [5000, 10000], ann: 0, cur: () => 2950, src: "Total achievement points (not loaded in the mockup)" },
+  { id: "yak", name: "Yakslapper", desc: "Complete a tier of the Yakslapper achievement, then visit a Record Keeper at the Eye of the North.", icon: ICON.wvw, tiers: [1, 300, 600, 1250, 2500], ann: 2, cur: () => S.ach ? (S.ach[288]?.current ?? 0) : 412, src: "Achievement 288 · claim in game" },
+  { id: "leg", name: "Legendary Weapon Owner", desc: "Bind unique legendary weapons.", icon: ICON.legendary, tiers: [1, 3], ann: 0, cur: () => 0, src: "Legendary Armory, weapons only (not loaded in the mockup)" },
+  { id: "vista", name: "Map Completion: Vistas Discovered", desc: "Have a character that has viewed 100 vistas.", icon: ICON.vista, tiers: [100], manual: true, src: "Not in the API, tick it yourself" },
+];
+const manualDone = new Set();
+
+function objState(o) {
+  if (o.manual) return { done: manualDone.has(o.id), frac: manualDone.has(o.id) ? 1 : 0 };
+  const cur = o.cur(), max = o.tiers[o.tiers.length - 1];
+  const reached = o.tiers.filter(t => cur >= t).length;
+  return { cur, max, reached, done: reached === o.tiers.length, frac: Math.min(1, cur / max) };
+}
+
+function renderObjectives() {
+  const q = document.getElementById("objSearch").value.trim().toLowerCase();
+  let list = OBJ.filter(o => !q || o.name.toLowerCase().includes(q));
+  const sort = document.getElementById("objSort").value;
+  list = list.map(o => [o, objState(o)]);
+  list.sort(sort === "name" ? (a, b) => a[0].name.localeCompare(b[0].name) : (a, b) => b[1].frac - a[1].frac);
+  document.getElementById("annCount").textContent = OBJ.length;
+  const el = document.getElementById("objList");
+  el.innerHTML = list.map(([o, st]) => {
+    let status, ticks = "";
+    if (o.manual) status = `<label class="manual"><input type="checkbox" data-manual="${o.id}" ${st.done ? "checked" : ""}> I have this</label>`;
+    else {
+      const next = o.tiers.find(t => st.cur < t);
+      const tierTxt = o.tiers.length > 1 ? `Tier ${st.reached} of ${o.tiers.length}` : "";
+      status = st.done ? `<em>Complete${o.tiers.length > 1 ? ", all tiers" : ""}</em>` :
+        `${tierTxt ? tierTxt + " · " : ""}${st.cur.toLocaleString("en")} / ${next.toLocaleString("en")}${o.tiers.length > 1 ? " for the next tier" : ""}`;
+      if (o.tiers.length > 1) ticks = o.tiers.map((t, i) => `<span class="tick ${st.cur >= t ? "reached" : ""} ${o.ann === i ? "ann" : ""}" style="left:${100 * t / st.max}%" title="Tier ${i + 1}: ${t.toLocaleString("en")}${o.ann === i ? " (announced HoM objective)" : ""}"></span>`).join("");
+    }
+    const side = o.link ? `<button type="button" class="btn" data-go="${o.link}">Browse minis</button>` : "";
+    return `<div class="obj ${st.done ? "done" : ""}">
+      <img class="oi" src="${ic(o.icon)}" alt="">
+      <div><h3>${o.name}</h3><p>${o.desc}</p><div class="st">${status}</div>
+        <div class="tiers"><div class="meter"><i style="width:${100 * st.frac}%"></i></div>${ticks}</div>
+        <div class="src" style="margin-top:6px">${o.src}</div></div>
+      <div class="side">${side}</div></div>`;
+  }).join("");
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+  el.querySelectorAll("[data-manual]").forEach(c => c.onchange = () => { c.checked ? manualDone.add(c.dataset.manual) : manualDone.delete(c.dataset.manual); renderObjectives(); });
+}
+
+// ---------- account ----------
+function renderAccount() {
+  const acct = document.getElementById("acct"), btn = document.getElementById("acctBtn");
+  if (S.account) {
+    acct.innerHTML = `<b>${esc(S.account)}</b><br>refreshed ${S.refreshed}`;
+    btn.textContent = "Refresh"; btn.onclick = () => connect(loadKey());
+  } else {
+    acct.innerHTML = `<b>Demo data</b><br>no API key yet`;
+    btn.textContent = "Add API key"; btn.onclick = () => show("settings");
+  }
+  document.getElementById("dataNote").innerHTML = `Miniature data built ${D.generated}: ${D.minis.length} miniatures, ${Object.keys(D.currencies).length} vendor currencies. The real app rebuilds this after each patch.`;
+}
+function loadKey() { try { return localStorage.getItem("gw2hom.key") || ""; } catch { return ""; } }
+function saveKey(k) { try { k ? localStorage.setItem("gw2hom.key", k) : localStorage.removeItem("gw2hom.key"); } catch {} }
+async function connect(key) {
+  const status = document.getElementById("keyStatus");
+  if (!key) return;
+  status.textContent = "Checking key…";
+  const get = p => fetch(`https://api.guildwars2.com/v2${p}${p.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  try {
+    const info = await get("/tokeninfo");
+    const need = ["account", "progression", "unlocks", "wallet"];
+    status.innerHTML = need.map(p => `<span class="perm ${info.permissions.includes(p) ? "ok" : "no"}">${info.permissions.includes(p) ? "✓" : "✗"} ${p}</span>`).join("");
+    const [acc, minis, wallet, ach] = await Promise.all([
+      get("/account"),
+      info.permissions.includes("unlocks") ? get("/account/minis") : Promise.resolve(null),
+      info.permissions.includes("wallet") ? get("/account/wallet") : Promise.resolve(null),
+      info.permissions.includes("progression") ? get("/account/achievements?ids=137,288,690").catch(() => []) : Promise.resolve(null),
+    ]);
+    S.account = acc.name;
+    if (minis) S.owned = new Set(minis);
+    if (wallet) S.wallet = new Map(wallet.map(w => [w.id, w.value]));
+    if (ach) S.ach = Object.fromEntries(ach.map(a => [a.id, a]));
+    S.refreshed = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    saveKey(key);
+    status.innerHTML += ` · Loaded ${acc.name}`;
+  } catch (e) {
+    status.textContent = `Could not use this key (${e}).`;
+  }
+  renderAll();
+}
+
+// ---------- navigation ----------
+function show(view) {
+  S.view = view;
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + view));
+  document.querySelectorAll(".strip button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  document.getElementById("sub").textContent = { objectives: "Objectives", minis: "Miniatures", settings: "Settings" }[view];
+  if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view);
+}
+function renderAll() { renderAccount(); renderObjectives(); renderMinis(); }
+
+document.querySelectorAll(".strip button").forEach(b => b.onclick = () => show(b.dataset.view));
+document.getElementById("miniSearch").oninput = e => { S.q = e.target.value.trim().toLowerCase(); renderMinis(); };
+document.getElementById("show").onchange = e => { S.show = e.target.value; renderMinis(); };
+document.getElementById("sort").onchange = e => { S.sort = e.target.value; renderRows(); };
+document.getElementById("objSearch").oninput = renderObjectives;
+document.getElementById("objSort").onchange = renderObjectives;
+document.getElementById("keySave").onclick = () => connect(document.getElementById("keyInput").value.trim());
+document.getElementById("keyClear").onclick = () => {
+  saveKey(""); S.account = null; S.ach = null; S.owned = demoOwned(); S.wallet = demoWallet();
+  document.getElementById("keyStatus").textContent = "Using demo data."; renderAll();
+};
+document.getElementById("totalIcon").src = ic(ICON.all);
+
+// Deep links for screenshots: #minis, #minis/vendor, #minis/vendor/Karma, #minis/open/228
+const [view, a, b, c] = location.hash.slice(1).split("/").map(decodeURIComponent);
+if (view === "minis" && a === "open") S.open = +b;
+else if (view === "minis" && a) { S.source = a; S.currency = b || null; if (c) S.open = +c; }
+renderAll();
+show(["objectives", "minis", "settings"].includes(view) ? view : "objectives");
+if (loadKey()) connect(loadKey());
+</script>
+</body>
+</html>
