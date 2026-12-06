@@ -83,11 +83,12 @@ export class Wallet {
     return !!this.account?.wallet;
   }
 
-  /** Amount held, or null when unknown (no wallet permission, or the cost is an item). */
+  /** Amount held, or null when unknown (the key can't read the wallet, or the inventories for an item). */
   have(cur: string): number | null {
-    const id = this.currencies[cur]?.wallet;
-    if (!this.account?.wallet || id === undefined) return null;
-    return this.account.wallet.get(id) ?? 0;
+    const info = this.currencies[cur];
+    if (info?.wallet !== undefined) return this.account?.wallet ? this.account.wallet.get(info.wallet) ?? 0 : null;
+    if (info?.item !== undefined) return this.account?.items ? this.account.items.get(info.item) ?? 0 : null;
+    return null;
   }
 
   /** true / false, or null when the wallet can't tell. */
@@ -96,7 +97,8 @@ export class Wallet {
     let unknown = false;
     for (const [amount, cur] of o.cost) {
       const h = this.have(cur);
-      if (h === null) unknown = true;
+      // An item count that left out some bags may be short.
+      if (h === null || (h < amount && this.currencies[cur]?.item !== undefined && !this.account?.itemsComplete)) unknown = true;
       else if (h < amount) return false;
     }
     return unknown ? null : true;

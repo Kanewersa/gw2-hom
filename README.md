@@ -29,7 +29,7 @@ GW2 nie ma logowania dla zewnętrznych stron, więc logujesz się kluczem API (�
 | `unlocks` | Odblokowane minisy, Legendary Armory |
 | `progression` | Postęp achievementów i suma AP |
 | `wallet` | Które minisy od vendorów cię stać |
-| `inventories` | Minisy w banku, Legendary Armory |
+| `inventories` | Minisy w banku, waluty map (Petrified Wood itp.) do minisów od vendorów, Legendary Armory |
 | `characters` | Minisy w torbach postaci |
 
 Wszystko zostaje w przeglądarce (`localStorage`, klucze `gw2hom.*`). Razem to poniżej 1 MB, więc serwer nie jest potrzebny.

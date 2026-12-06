@@ -22,6 +22,13 @@ export interface Account {
   legendaryWeapons: number | null;
   /** Mini item id → places where it sits unused ("your bank", "shared inventory", "Name's bags"). */
   stash: Map<number, string[]> | null;
+  /**
+   * Held counts of the items some offers cost (map currencies like Petrified Wood, festival items, claim tickets), from
+   * material storage, the bank, shared slots and bags. null without the inventories permission.
+   */
+  items: Map<number, number> | null;
+  /** `items` includes every bag. Without it a count can be short, so "not enough" is only a guess. */
+  itemsComplete: boolean;
   loadedAt: Date;
 }
 
@@ -30,7 +37,7 @@ export const PERMISSIONS: { name: string; use: string; required?: boolean }[] = 
   { name: "unlocks", use: "unlocked miniatures, Legendary Armory" },
   { name: "progression", use: "achievement progress and points" },
   { name: "wallet", use: "which vendor minis you can afford" },
-  { name: "inventories", use: "minis waiting in your bank, Legendary Armory" },
+  { name: "inventories", use: "minis waiting in your bank, map currencies for vendor minis, Legendary Armory" },
   { name: "characters", use: "minis in your characters' bags" },
 ];
 
@@ -41,13 +48,13 @@ export async function loadAccount(key: string, data: MiniData): Promise<Account>
   const has = (p: string) => info.permissions.includes(p);
   const opt = <T>(ok: boolean, load: () => Promise<T>): Promise<T | null> => (ok ? load().catch(() => null) : Promise.resolve(null));
 
-  const [acc, minis, wallet, achievements, armory, stash] = await Promise.all([
+  const [acc, minis, wallet, achievements, armory, inv] = await Promise.all([
     api<{ name: string; daily_ap?: number; monthly_ap?: number }>("/account", {}, key),
     opt(has("unlocks"), () => api<number[]>("/account/minis", {}, key)),
     opt(has("wallet"), () => api<{ id: number; value: number }[]>("/account/wallet", {}, key)),
     opt(has("progression"), () => api<AchievementProgress[]>("/account/achievements", {}, key)),
     opt(has("unlocks") && has("inventories"), () => api<{ id: number }[]>("/account/legendaryarmory", {}, key)),
-    opt(has("inventories"), () => loadStash(key, has("characters"), data)),
+    opt(has("inventories"), () => loadInventory(key, has("characters"), data)),
   ]);
 
   let legendaryWeapons: number | null = null;
@@ -65,7 +72,9 @@ export async function loadAccount(key: string, data: MiniData): Promise<Account>
     achievements: achievements ? new Map(achievements.map(({ id, current, max, done, repeated }) => [id, { id, current, max, done, repeated }])) : null,
     ap: achievements ? achievementPoints(achievements, data) + (acc.daily_ap ?? 0) + (acc.monthly_ap ?? 0) : null,
     legendaryWeapons,
-    stash,
+    stash: inv?.stash ?? null,
+    items: inv?.items ?? null,
+    itemsComplete: inv?.itemsComplete ?? false,
     loadedAt: new Date(),
   };
 }
@@ -82,6 +91,8 @@ export function saveAccount(a: Account): string {
     ap: a.ap,
     legendaryWeapons: a.legendaryWeapons,
     stash: a.stash && [...a.stash],
+    items: a.items && [...a.items],
+    itemsComplete: a.itemsComplete,
     loadedAt: a.loadedAt.toISOString(),
   });
 }
@@ -100,6 +111,9 @@ export function readAccount(raw: string | null): Account | null {
       ap: s.ap,
       legendaryWeapons: s.legendaryWeapons,
       stash: s.stash && new Map(s.stash),
+      // Missing from accounts cached before item counts existed; the next refresh fills them in.
+      items: s.items ? new Map(s.items) : null,
+      itemsComplete: !!s.itemsComplete,
       loadedAt: new Date(s.loadedAt),
     };
   } catch {
@@ -125,21 +139,38 @@ function achievementPoints(progress: AchievementProgress[], data: MiniData): num
   return total;
 }
 
-/** Unused minis in the bank, shared slots and (with the characters permission) bags. */
-async function loadStash(key: string, characters: boolean, data: MiniData): Promise<Map<number, string[]>> {
+interface Inventory {
+  stash: Map<number, string[]>;
+  items: Map<number, number> | null;
+  itemsComplete: boolean;
+}
+
+/**
+ * Unused minis in the bank, shared slots and (with the characters permission) bags, and how many of each cost item
+ * the account holds there and in material storage.
+ */
+async function loadInventory(key: string, characters: boolean, data: MiniData): Promise<Inventory> {
   const miniItems = new Set(data.minis.flatMap((m) => (m.itemId ? [m.itemId] : [])));
+  const costItems = new Set(Object.values(data.currencies).flatMap((c) => (c.item ? [c.item] : [])));
   const stash = new Map<number, string[]>();
+  const items = new Map<number, number>();
+  const count = (id: number, n: number) => {
+    if (costItems.has(id)) items.set(id, (items.get(id) ?? 0) + n);
+  };
   const add = (slots: Slot[] | undefined, where: string) => {
     for (const s of slots ?? []) {
-      if (!s || !miniItems.has(s.id)) continue;
+      if (!s) continue;
+      count(s.id, s.count);
+      if (!miniItems.has(s.id)) continue;
       const list = stash.get(s.id) ?? [];
       if (!list.includes(where)) list.push(where);
       stash.set(s.id, list);
     }
   };
-  const [bank, shared, chars] = await Promise.all([
+  const [bank, shared, materials, chars] = await Promise.all([
     api<Slot[]>("/account/bank", {}, key).catch(() => null),
     api<Slot[]>("/account/inventory", {}, key).catch(() => null),
+    api<{ id: number; count: number }[]>("/account/materials", {}, key).catch(() => null),
     characters
       ? api<{ name: string; bags?: ({ inventory: Slot[] } | null)[] }[]>("/characters", { ids: "all" }, key).catch(() => null)
       : Promise.resolve(null),
@@ -147,5 +178,7 @@ async function loadStash(key: string, characters: boolean, data: MiniData): Prom
   add(bank ?? undefined, "your bank");
   add(shared ?? undefined, "shared inventory");
   for (const c of chars ?? []) for (const bag of c.bags ?? []) add(bag?.inventory, `${c.name}'s bags`);
-  return stash;
+  for (const m of materials ?? []) count(m.id, m.count);
+  // Most map currencies sit in material storage, so without it the counts say nothing.
+  return { stash, items: materials ? items : null, itemsComplete: !!(materials && bank && shared && chars) };
 }

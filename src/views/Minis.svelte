@@ -94,7 +94,8 @@
     const priced = missing.filter((v) => v.gold !== null).map((v) => v.gold!).sort((a, b) => a - b).slice(0, need);
     return { n: priced.length, total: priced.reduce((a, b) => a + b, 0) };
   });
-  const affordable = $derived(missing.filter((v) => liveOffers(v.mini).some((o) => o.kind !== "gem" && wallet.affords(o))).length);
+  // Vendor offers only, so the number matches the top of the Vendors list the tile opens.
+  const affordable = $derived(missing.filter((v) => liveOffers(v.mini, "vendor").some((o) => wallet.affords(o))).length);
   const inBank = $derived(missing.filter((v) => v.stash).length);
   const festival = $derived(missing.filter((v) => v.sources.includes("fest")).length);
 

@@ -14,6 +14,12 @@ export function demoAccount(data: MiniData): Account {
     const id = name === "Coin" ? 1 : data.currencies[name]?.wallet;
     if (id !== undefined) wallet.set(id, v);
   }
+  const items = new Map<number, number>();
+  const held: Record<string, number> = { "Petrified Wood": 310, "Jade Shard": 140, "Fire Orchid Blossom": 12, "Kralkatite Ore": 900, "Snow Diamond": 25 };
+  for (const [name, n] of Object.entries(held)) {
+    const id = data.currencies[name]?.item;
+    if (id !== undefined) items.set(id, n);
+  }
   return {
     name: "Demo.1234",
     permissions: ["account", "unlocks", "progression", "wallet", "inventories", "characters"],
@@ -27,6 +33,8 @@ export function demoAccount(data: MiniData): Account {
     ap: 2950,
     legendaryWeapons: 0,
     stash: new Map(notOwned.slice(0, 3).map((m, i) => [m.itemId!, [["your bank", "shared inventory", "Demo Character's bags"][i]]])),
+    items,
+    itemsComplete: true,
     loadedAt: new Date(),
   };
 }
