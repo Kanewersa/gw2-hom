@@ -28,7 +28,7 @@ export function demoAccount(data: MiniData): Account {
     achievements: new Map(
       ([
         [690, true, 1], [137, false, 73], [288, false, 412], [1567, true, 1000], [138, false, 6], [2965, true, 25], [2894, false, 18],
-        [9177, false, 7], [247, false, 2640], [241, false, 134], [283, false, 3412], [319, false, 120], [116, false, 17],
+        [9177, false, 7], [9114, false, 236], [247, false, 2640], [241, false, 134], [283, false, 3412], [319, false, 120], [116, false, 17],
       ] as const).map(([id, done, current]) => [id, { id, done, current }]),
     ),
     ap: 6950,
