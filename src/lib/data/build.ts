@@ -5,7 +5,7 @@
 import { api, apiIds, wikiAsk, wikiText } from "../gw2/api.ts";
 import { CURATED_ACHIEVEMENTS, CURATED_NOTES } from "./curated.ts";
 import { DATA_VERSION, RARITIES } from "./types.ts";
-import type { AchievementPoints, Cost, CurrencyInfo, Mini, MiniAchievement, MiniData, Note, Offer, SourceKind } from "./types.ts";
+import type { AchievementPoints, Cost, CurrencyInfo, HomCategory, Mini, MiniAchievement, MiniData, Note, Offer, SourceKind } from "./types.ts";
 
 const RENDER = "https://render.guildwars2.com/file/";
 const BOUND = new Set(["AccountBound", "SoulbindOnAcquire"]);
@@ -27,9 +27,9 @@ interface ApiMini { id: number; name: string; icon: string; order: number; item_
 interface ApiItem { id: number; name: string; icon?: string; rarity: string; flags: string[] }
 interface ApiCurrency { id: number; name: string; icon: string }
 interface ApiGroup { name: string; categories: number[] }
-interface ApiCategory { id: number; achievements: (number | { id: number })[] }
+interface ApiCategory { id: number; name: string; icon: string; order: number; achievements: (number | { id: number })[] }
 interface ApiAchievement {
-  id: number; name: string; flags: string[]; point_cap?: number;
+  id: number; name: string; description?: string; requirement?: string; flags: string[]; point_cap?: number;
   tiers: { count: number; points: number }[];
   rewards?: { type: string; id?: number }[];
 }
@@ -83,6 +83,34 @@ function lastGemStay(wikitext: string): [string, string] | undefined {
   const rows = [...wikitext.matchAll(/\{\{\s*Gem Store history table row\s*\|\s*([^|}]*?)\s*\|\s*([^|}]*?)\s*[|}]/g)];
   const last = rows.at(-1);
   return last ? [last[1] || "unknown", last[2] || "unknown"] : undefined;
+}
+
+/** "Hall of Monuments: Fundamentals", not the old "Hall of Monuments" category of Guild Wars 1 rewards. */
+const HOM_CATEGORY = /^Hall of Monuments\s*[:\u2013\u2014-]\s*(.+)$/;
+const HOM_GROUP = /Hall of Monuments/i;
+
+/**
+ * The official Hall of Monuments categories, when the API has them: categories named "Hall of Monuments: …", or every
+ * category in a "Hall of Monuments" group. Their names are matched to reward sets in src/lib/objectives.ts.
+ */
+function homCategories(groups: ApiGroup[], categories: ApiCategory[], achievementById: Map<number, ApiAchievement>): HomCategory[] {
+  const inGroup = new Set(groups.filter((g) => HOM_GROUP.test(g.name)).flatMap((g) => g.categories));
+  return categories
+    .filter((c) => HOM_CATEGORY.test(c.name) || inGroup.has(c.id))
+    .sort((a, b) => a.order - b.order)
+    .map((c) => ({
+      name: c.name.match(HOM_CATEGORY)?.[1] ?? c.name,
+      icon: shortIcon(c.icon),
+      achievements: c.achievements.flatMap((e) => {
+        const a = achievementById.get(typeof e === "number" ? e : e.id);
+        if (!a) return [];
+        const goal = a.tiers.at(-1)?.count ?? 1;
+        // The API leaves the count out of the text ("Kill  players."); the game puts the tier's count there.
+        const desc = clean(a.requirement || a.description).replace(/ {2}/, ` ${goal.toLocaleString("en")} `);
+        return [{ id: a.id, name: a.name, desc, goal }];
+      }),
+    }))
+    .filter((c) => c.achievements.length);
 }
 
 export type Progress = (message: string) => void;
@@ -150,6 +178,7 @@ export async function buildMiniData(progress: Progress = () => {}): Promise<Mini
     }
   }
   const achievementName = new Map(achievements.map((a) => [a.id, a.name]));
+  const hom = homCategories(groups, categories, achievementById);
 
   progress("Vendors (wiki)");
   const offersByName = readOffers(
@@ -317,7 +346,7 @@ export async function buildMiniData(progress: Progress = () => {}): Promise<Mini
     if (mini && stay) mini.gemLast = stay;
   }
 
-  return { version: DATA_VERSION, generated: new Date().toISOString(), minis: out, currencies, prices, achievementPoints };
+  return { version: DATA_VERSION, generated: new Date().toISOString(), minis: out, currencies, prices, achievementPoints, hom };
 }
 
 /** Lowest sell listing in copper, by item id. Items with no listings are left out. */

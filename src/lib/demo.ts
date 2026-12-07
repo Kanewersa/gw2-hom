@@ -25,13 +25,21 @@ export function demoAccount(data: MiniData): Account {
     permissions: ["account", "unlocks", "progression", "wallet", "inventories", "characters"],
     minis: new Set(owned.map((m) => m.id)),
     wallet,
-    achievements: new Map([
-      [690, { id: 690, done: true, current: 1, max: 1 }],
-      [137, { id: 137, done: false, current: 73, max: 100 }],
-      [288, { id: 288, done: false, current: 412, max: 2500 }],
-    ]),
-    ap: 2950,
-    legendaryWeapons: 0,
+    achievements: new Map(
+      ([
+        [690, true, 1], [137, false, 73], [288, false, 412], [1567, true, 1000], [138, false, 6], [2965, true, 25], [2894, false, 18],
+        [9177, false, 7], [247, false, 2640], [241, false, 134], [283, false, 3412], [319, false, 120], [116, false, 17],
+      ] as const).map(([id, done, current]) => [id, { id, done, current }]),
+    ),
+    ap: 6950,
+    skins: 1840,
+    level80: 3,
+    legendaries: [
+      { id: 30704, kind: "Weapon", name: "Twilight" },
+      { id: 30698, kind: "Weapon", name: "Bolt" },
+      { id: 74155, kind: "Back", name: "Ad Infinitum" },
+      { id: 91536, kind: "Rune", name: "Legendary Rune" },
+    ],
     stash: new Map(notOwned.slice(0, 3).map((m, i) => [m.itemId!, [["your bank", "shared inventory", "Demo Character's bags"][i]]])),
     items,
     itemsComplete: true,

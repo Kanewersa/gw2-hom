@@ -83,6 +83,22 @@ export interface CurrencyInfo {
 /** Achievement points per tier, for the total-AP objective. [counts, points, pointCap] */
 export type AchievementPoints = [number[], number[], number];
 
+/** An achievement in an official Hall of Monuments category, once the API lists them (expected from 2026-12-08). */
+export interface HomAchievement {
+  id: number;
+  name: string;
+  desc: string;
+  /** Count of the last tier. */
+  goal: number;
+}
+
+/** A Hall of Monuments achievement category, named like the reward set ("Fundamentals", "Player vs. Player"). */
+export interface HomCategory {
+  name: string;
+  icon: string;
+  achievements: HomAchievement[];
+}
+
 /** Bump when MiniData changes shape, so data saved by an older build is rebuilt instead of read. */
 export const DATA_VERSION = 2;
 
@@ -94,6 +110,8 @@ export interface MiniData {
   /** Lowest sell listing in copper, by item id, at build time. Refreshed live by the app. */
   prices: Record<number, number>;
   achievementPoints: Record<number, AchievementPoints>;
+  /** Empty until the API lists the Hall of Monuments; missing in data built before this field existed. */
+  hom?: HomCategory[];
 }
 
 export const RARITIES = ["Junk", "Basic", "Fine", "Masterwork", "Rare", "Exotic", "Ascended", "Legendary"];

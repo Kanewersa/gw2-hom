@@ -68,6 +68,13 @@ class AppState {
   dataError = $state("");
   uiSize = $state<UiSize>((local.get("ui") as UiSize | null) ?? "normal");
   manual = $state<Record<string, boolean>>(JSON.parse(local.get("manual") ?? "{}"));
+  objectives = $state({
+    /** Reward set on show; "monuments" is the overview of the Monument Masteries. */
+    set: "monuments",
+    query: "",
+    sort: "default" as "default" | "progress" | "name",
+    showDone: true,
+  });
   minis = $state({
     source: "all" as SourceFilter,
     currency: null as string | null,
@@ -106,7 +113,7 @@ class AppState {
       this.view = view;
     });
     if (DEMO) {
-      // ?demo[&source=vendor][&currency=Karma][&sort=dear][&open=<mini id>], dev server only
+      // ?demo[&source=vendor][&currency=Karma][&sort=dear][&open=<mini id>][&set=fundamentals], dev server only
       const { demoAccount } = await import("./demo.ts");
       const q = new URLSearchParams(location.search);
       this.account = demoAccount(this.data);
@@ -114,6 +121,7 @@ class AppState {
       this.minis.currency = q.get("currency");
       if (q.has("sort")) this.minis.sorts[this.minis.source] = q.get("sort") as Sort;
       this.minis.open = q.has("open") ? Number(q.get("open")) : null;
+      this.objectives.set = q.get("set") ?? this.objectives.set;
       return;
     }
     await this.refresh();
