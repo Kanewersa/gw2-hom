@@ -66,7 +66,9 @@ Postęp (`statusOf` w `src/lib/objectives.ts`):
 - reszta: postęp achievementu z warunkiem;
 - bez uprawnienia `progression`: ręcznie („Done”).
 
-Cele z zapowiedzi łączą się z API po nazwie i dają ikonę oraz źródło postępu. Te, których API nie ma w kategoriach, nie są pokazywane.
+Cele z zapowiedzi łączą się z API po nazwie i dają ikonę oraz źródło postępu.
+
+Gra pokazuje więcej celów, niż API ma w kategoriach, a API dodaje je stopniowo. Brakujące są w `src/lib/objectives.ts` z opisami z gry i stoją na końcu listy zestawu z dopiskiem „Not in the API yet”. Postęp mają z konta, jeśli się da (Fashion Forefront: liczba skinów), inaczej ręcznie. Gdy API doda achievement, „Update game data” połączy go z celem po nazwie i dopisek zniknie.
 
 ## Development
 

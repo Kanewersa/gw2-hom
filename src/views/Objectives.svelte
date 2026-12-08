@@ -182,7 +182,7 @@
             <article class="obj rise-in" class:done={s.done} style="--i: {Math.min(i, 14)}" animate:flip={{ duration: reducedMotion() ? 0 : 320 }}>
               <img class="oi" src={ic(r.o.icon)} alt="" />
               <div class="body">
-                <h3>{r.o.name}</h3>
+                <h3>{r.o.name}{#if r.o.unlisted}<span class="tag">Not in the API yet</span>{/if}</h3>
                 <p>{r.o.desc}</p>
                 <div class="st">
                   {#if s.manual}
@@ -277,6 +277,10 @@
   .oi { width: 3.5rem; height: 3.5rem; border: 1px solid #000; box-shadow: 0 0 0 1px #4d4a44; justify-self: center; }
   .oi.lock { border: 0; box-shadow: none; padding: .7rem; background: #151617; }
   h3 { margin: 0; font-weight: 400; font-size: 1.12rem; }
+  .tag {
+    margin-left: .6rem; padding: 0 .4rem; vertical-align: .12rem; white-space: nowrap;
+    font-size: .7rem; letter-spacing: .03em; color: #c9a24f; border: 1px solid #6e5a2c;
+  }
   p { margin: .2rem 0 .4rem; color: var(--text-2); font-size: .9rem; white-space: pre-line; }
   .st { display: flex; gap: .75rem; align-items: baseline; font-size: .9rem; margin-bottom: .4rem; min-height: 1.2rem; }
   .st em { color: var(--cream); }
