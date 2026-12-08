@@ -31,6 +31,8 @@ export function demoAccount(data: MiniData): Account {
         [9177, false, 7], [247, false, 2640], [241, false, 134], [283, false, 3412], [319, false, 120], [116, false, 17],
         // Hall of Monuments: Master of Heroics and Let Adventure Begin claimed, Introduction and Big Spender under way.
         [10064, true, 2], [9961, true, 2], [9923, true, 2], [10122, false, 3], [9487, false, 35], [9925, true, 1],
+        // The game has counted 4 PvP objectives, more than the page knows of: the first PvP reward is unlocked.
+        [9819, false, 4],
       ] as const).map(([id, done, current]) => [id, { id, done, current }]),
     ),
     ap: 6950,

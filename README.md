@@ -40,7 +40,7 @@ Wszystko zostaje w przeglądarce (`localStorage`, klucze `gw2hom.*`). Razem to p
 | Interface size, ręcznie odhaczone cele | `localStorage` |
 | Dane gry po „Update game data” (~0,6 MB) | `localStorage` |
 
-Strona łączy się tylko z API GW2 (`api.guildwars2.com`), wiki (`wiki.guildwars2.com`, przy aktualizacji danych) i serwerem ikon (`render.guildwars2.com`).
+Strona łączy się tylko z API GW2 (`api.guildwars2.com`), wiki (`wiki.guildwars2.com`, przy aktualizacji danych), serwerem ikon (`render.guildwars2.com`) i wiki Guild Wars 3 (`wiki.guildwars3.com`, obrazki nagród HoM).
 
 **Odświeżanie:**
 - Po przeładowaniu konto od razu pokazuje się z kopii, a potem odświeża w tle.
@@ -67,6 +67,8 @@ Postęp (`statusOf` w `src/lib/objectives.ts`):
 - bez uprawnienia `progression`: ręcznie („Done”).
 
 Cele z zapowiedzi łączą się z API po nazwie i dają ikonę oraz źródło postępu.
+
+Nad listą jest pasek nagród zestawu jak w grze („Complete any 7 for your next reward”): Obsidian Inner Armor za 7 celów Fundamentals itd. To nagrody do Guild Wars 3, więc API GW2 ich nie zna. Progi, opisy i concept arty są z wiki Guild Wars 3 (`src/lib/rewards.ts`), obrazki ładują się z tej wiki. Nagroda jest „Unlocked”, gdy w zestawie jest dość zrobionych celów (tych z listy albo, jeśli więcej, policzonych przez grę w achievemencie Monument to … Mastery). Inaczej pokazuje, ilu celów brakuje.
 
 Gra pokazuje więcej celów, niż API ma w kategoriach, a API dodaje je stopniowo. Brakujące są w `src/lib/objectives.ts` z opisami z gry i stoją na końcu listy zestawu z dopiskiem „Not in the API yet”. Postęp mają z konta, jeśli się da (Fashion Forefront: liczba skinów), inaczej ręcznie. Gdy API doda achievement, „Update game data” połączy go z celem po nazwie i dopisek zniknie.
 

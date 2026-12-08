@@ -3,6 +3,8 @@
   import { CATEGORY_SETS, SETS, apiCategory, isLocked, missingPermissions, objectivesOf, setIcon, statusOf, type Objective, type RewardSet, type Status } from "../lib/objectives.ts";
   import { ic } from "../lib/gw2/icons.ts";
   import { reducedMotion } from "../lib/motion.ts";
+  import { TRACKS } from "../lib/rewards.ts";
+  import RewardTrack from "../components/RewardTrack.svelte";
   import { flip } from "svelte/animate";
 
   const f = app.objectives;
@@ -13,8 +15,6 @@
    */
   const LAUNCH = Date.parse("2026-12-08T17:00:00Z");
   const MONUMENTS = SETS[0];
-  /** Monuments: Guild Wars 2 objectives for the next reward. */
-  const MONUMENT_GOAL = 3;
 
   interface Row {
     o: Objective;
@@ -61,9 +61,18 @@
       .map((o): Row => ({ o, s: statusOf(o, app.account, app.manual), set: MONUMENTS })),
   ]);
 
-  /** [complete, all, goal] for a set in the left column. */
+  /** Objectives of a set the game has counted for its Monument Mastery, or null when the account can't tell. */
+  function countedIn(set: RewardSet): number | null {
+    const api = monumentsApi.find((o) => o.name === masteryName(set))?.api;
+    const progress = app.account?.achievements;
+    if (!api || !progress) return null;
+    const p = progress.get(api.track ?? api.id);
+    return p?.done ? api.goal : p?.current ?? 0;
+  }
+
+  /** [complete, all, goal] for a set in the left column. Monuments: Guild Wars 2 has no mastery; its goal is the first reward. */
   function tally(set: RewardSet): [number, number, number] {
-    if (set === MONUMENTS) return [monuments.filter((r) => r.s.done).length, monuments.length, MONUMENT_GOAL];
+    if (set === MONUMENTS) return [monuments.filter((r) => r.s.done).length, monuments.length, TRACKS.monuments[0].at];
     const total = lists.get(set.key)?.length ?? 0;
     return [doneIn(set.key), total, set.mastery ?? Math.max(1, total)];
   }
@@ -84,6 +93,12 @@
     return list;
   });
   const hidden = $derived(all.length - rows.length);
+
+  /** The selected set's reward track; none while searching across sets. */
+  const track = $derived(query ? undefined : TRACKS[current.key]);
+  /** Complete objectives for the track. The game may have counted some this page doesn't know are done (not ticked). */
+  const trackDone = $derived(Math.max(tally(current)[0], countedIn(current) ?? 0));
+  const nextReward = $derived(track?.find((r) => r.at > trackDone));
   const soon = $derived(!query && current.comingSoon && !apiCategory(current, app.data) ? current.comingSoon : 0);
 
   // After release, offer to load the official list until the game data has it.
@@ -107,6 +122,14 @@
 </script>
 
 <section class="view">
+  {#if track}
+    {#key current.key}
+      <RewardTrack
+        rewards={track} done={trackDone}
+        what={current === MONUMENTS ? "Monuments: Guild Wars 2 objectives" : `${current.name} objectives`}
+      />
+    {/key}
+  {/if}
   <div class="split">
     <aside class="cats">
       <div class="search">
@@ -143,8 +166,8 @@
         <span class="grow"></span>
         {#if query}
           <span class="goal">{all.length} found</span>
-        {:else if current === MONUMENTS}
-          <span class="goal">Complete any {MONUMENT_GOAL} for your next reward</span>
+        {:else if track}
+          <span class="goal">{nextReward ? `Complete any ${nextReward.at - trackDone} for your next reward` : "Every reward unlocked"}</span>
         {:else if current.mastery}
           <span class="goal">{Math.min(doneIn(current.key), current.mastery)} of {current.mastery} for the Monument to {current.name} Mastery</span>
         {/if}
