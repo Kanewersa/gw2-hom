@@ -53,7 +53,8 @@
 </div>
 
 <style>
-  /* z-index 0, not -1: it sits first in its parent, so positioned siblings after it paint on top. */
-  .ragged { position: absolute; z-index: 0; pointer-events: none; contain: strict; }
+  /* No contain: layout or paint (strict has both). With either, Firefox's partial repaint sometimes dropped
+     everything else in the frame once a hover transition ended, until something else repainted. */
+  .ragged { position: absolute; z-index: -1; pointer-events: none; }
   svg { display: block; }
 </style>
