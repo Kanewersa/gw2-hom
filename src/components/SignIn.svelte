@@ -82,7 +82,7 @@
 
   .box { position: relative; isolation: isolate; }
   .box :global(.rag) { inset: calc(-.35rem - 6px); }
-  .body { background: var(--grain), var(--win); border: 1px solid #000; padding: 0 1.3rem 1.2rem; }
+  .body { position: relative; background: var(--grain), var(--win); border: 1px solid #000; padding: 0 1.3rem 1.2rem; }
   header {
     display: flex; align-items: center; margin: 0 -1.3rem .8rem; padding: .55rem .8rem .55rem 1.3rem;
     background: var(--grain), linear-gradient(180deg, #17181a, #101112); border-bottom: 1px solid var(--gap);

@@ -53,6 +53,7 @@
 </div>
 
 <style>
-  .ragged { position: absolute; z-index: -1; pointer-events: none; contain: strict; }
+  /* z-index 0, not -1: it sits first in its parent, so positioned siblings after it paint on top. */
+  .ragged { position: absolute; z-index: 0; pointer-events: none; contain: strict; }
   svg { display: block; }
 </style>
