@@ -55,13 +55,18 @@ Strona łączy się tylko z API GW2 (`api.guildwars2.com`), wiki (`wiki.guildwar
 
 ## Cele HoM
 
-Zakładka Objectives ma po lewej zestawy nagród jak w grze: „Monuments: Guild Wars 2” (trzy Monument Mastery: 35 celów z Fundamentals, 20 z PvP, 20 z WvW), Fundamentals, Player vs. Player i World vs. World. Central Tyria i zestawy dodatków są zablokowane do czasu premiery.
+Zakładka Objectives ma po lewej zestawy nagród jak w grze: „Monuments: Guild Wars 2” (trzy Monument Mastery: 35 celów z Fundamentals, 20 z PvP, 20 z WvW, oraz Hall of Monuments: Introduction), Fundamentals, Player vs. Player, World vs. World i „Monuments: Guild Wars” (stare achievementy HoM z Guild Wars 1). Central Tyria i zestawy dodatków są zablokowane do czasu, aż API dostanie ich kategorie.
 
-Lista celów to zapowiedź z 7.12.2026 (`src/lib/objectives.ts`). Postęp:
-- **Automatycznie**, gdy warunek jest jasny i API ma dane: istniejące achievementy (Master of Heroics, Gladiator tier 5, Yakslapper tier 3, Fractal Initiate…), suma AP, liczba skinów i minisów, postacie z 80 poziomem, Legendary Armory (broń, zbroja, plecak, trinkety, runa, sigil, relikt, konkretne przedmioty jak Ad Infinitum).
-- **Ręcznie** („Done”): cele bez opisu, nowe liczniki („Eventful”, „PvP Prowess”, „World Warden”, „Era”) i statystyki map na postać, których API nie ma.
+Od premiery (8.12.2026) API ma grupę achievementów „Hall of Monuments” z kategoriami o nazwach zestawów. Lista celów zestawu bierze się stamtąd (`homCategories` w `src/lib/data/build.ts`). Większość achievementów w tych kategoriach to tylko „odbiór nagrody” („Complete the respective achievement(s) and claim the reward”). Warunek śledzi achievement o tej samej nazwie poza kategoriami albo starszy achievement (np. Fractal Initiate). Build łączy je po nazwie, więc opis i licznik celu pochodzą z warunku.
 
-Po premierze HoM cele pewnie pojawią się w API jako kategorie achievementów „Hall of Monuments: …”. „Update game data” (Settings albo przycisk nad listą celów od 8.12) je wczyta. Wtedy lista zestawu bierze się z API, cele z zapowiedzi łączą się z nimi po nazwie, a achievement oznaczony w grze jako zrobiony liczy się jako zrobiony. Zestaw zablokowany odblokuje się sam, gdy API dostanie jego kategorię.
+Postęp (`statusOf` w `src/lib/objectives.ts`):
+- achievement z kategorii zrobiony (nagroda odebrana): zrobione;
+- warunek zrobiony, nagroda nieodebrana: zrobione, z dopiskiem „Reward not claimed yet”;
+- cele z zapowiedzi z 7.12.2026, które mają własne źródło (suma AP, Legendary Armory, skiny, minisy, postacie z 80 poziomem): to źródło, bo aktualizuje się od razu, a część achievementów HoM dopiero po wizycie u Record Keepera;
+- reszta: postęp achievementu z warunkiem;
+- bez uprawnienia `progression`: ręcznie („Done”).
+
+Cele z zapowiedzi łączą się z API po nazwie i dają ikonę oraz źródło postępu. Te, których API nie ma w kategoriach, nie są pokazywane.
 
 ## Development
 

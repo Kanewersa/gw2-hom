@@ -13,6 +13,8 @@
    */
   const LAUNCH = Date.parse("2026-12-08T17:00:00Z");
   const MONUMENTS = SETS[0];
+  /** Monuments: Guild Wars 2 objectives for the next reward. */
+  const MONUMENT_GOAL = 3;
 
   interface Row {
     o: Objective;
@@ -28,26 +30,40 @@
   );
   const doneIn = (key: string) => lists.get(key)?.filter((r) => r.s.done).length ?? 0;
 
+  /** The API's "Monuments: Guild Wars 2" objectives: the Monument Masteries and the rest ("Hall of Monuments: Introduction"). */
+  const monumentsApi = $derived(objectivesOf(MONUMENTS, app.data));
+  const masteryName = (set: RewardSet) => `Monument to ${set.name} Mastery`;
+
   const masteries = $derived(
     open.filter((set) => set.mastery).map((set): Row => {
       const goal = set.mastery!;
       const done = doneIn(set.key);
+      const api = monumentsApi.find((o) => o.name === masteryName(set));
+      const o: Objective = {
+        id: `mastery-${set.key}`, set: MONUMENTS.key, name: masteryName(set), icon: set.icon, goal,
+        desc: api?.desc || `Complete ${goal} achievements from the Hall of Monuments: ${set.name} category.`,
+        source: "Counts the objectives complete here, tracked or ticked",
+      };
+      // The game's own count wins once it says done.
+      const game = api && statusOf(api, app.account, {});
       return {
-        o: {
-          id: `mastery-${set.key}`, set: MONUMENTS.key, name: `Monument to ${set.name} Mastery`, icon: set.icon, goal,
-          desc: `Complete ${goal} achievements from the Hall of Monuments: ${set.name} category.`,
-          source: "Counts the objectives complete here, tracked or ticked",
-        },
-        s: { cur: Math.min(done, goal), goal, done: done >= goal, manual: false },
+        o,
+        s: game?.done ? game : { cur: Math.min(done, goal), goal, done: done >= goal, manual: false },
         set: MONUMENTS,
         opens: set.key,
       };
     }),
   );
+  const monuments = $derived([
+    ...masteries,
+    ...monumentsApi
+      .filter((o) => !open.some((set) => set.mastery && o.name === masteryName(set)))
+      .map((o): Row => ({ o, s: statusOf(o, app.account, app.manual), set: MONUMENTS })),
+  ]);
 
-  /** [complete, all, mastery goal] for a set in the left column. */
+  /** [complete, all, goal] for a set in the left column. */
   function tally(set: RewardSet): [number, number, number] {
-    if (set === MONUMENTS) return [masteries.filter((r) => r.s.done).length, masteries.length, masteries.length];
+    if (set === MONUMENTS) return [monuments.filter((r) => r.s.done).length, monuments.length, MONUMENT_GOAL];
     const total = lists.get(set.key)?.length ?? 0;
     return [doneIn(set.key), total, set.mastery ?? Math.max(1, total)];
   }
@@ -58,7 +74,7 @@
 
   const all = $derived.by(() => {
     if (query) return [...lists.values()].flat().filter((r) => `${r.o.name} ${r.o.desc}`.toLowerCase().includes(query));
-    return current === MONUMENTS ? masteries : lists.get(current.key) ?? [];
+    return current === MONUMENTS ? monuments : lists.get(current.key) ?? [];
   });
   const rows = $derived.by(() => {
     const list = f.showDone ? all : all.filter((r) => !r.s.done);
@@ -128,7 +144,7 @@
         {#if query}
           <span class="goal">{all.length} found</span>
         {:else if current === MONUMENTS}
-          <span class="goal">Complete any 3 for your next reward</span>
+          <span class="goal">Complete any {MONUMENT_GOAL} for your next reward</span>
         {:else if current.mastery}
           <span class="goal">{Math.min(doneIn(current.key), current.mastery)} of {current.mastery} for the Monument to {current.name} Mastery</span>
         {/if}
@@ -180,6 +196,7 @@
                   {:else if s.done}
                     <em>Complete</em>
                     {#if s.goal > 1}<span class="dim">{fmt(s.cur)} / {fmt(s.goal)}</span>{/if}
+                    {#if s.unclaimed}<span class="dim">Reward not claimed yet</span>{/if}
                   {:else if s.goal > 1}
                     <span>{fmt(s.cur)} / {fmt(s.goal)}</span>
                   {:else}
@@ -260,7 +277,7 @@
   .oi { width: 3.5rem; height: 3.5rem; border: 1px solid #000; box-shadow: 0 0 0 1px #4d4a44; justify-self: center; }
   .oi.lock { border: 0; box-shadow: none; padding: .7rem; background: #151617; }
   h3 { margin: 0; font-weight: 400; font-size: 1.12rem; }
-  p { margin: .2rem 0 .4rem; color: var(--text-2); font-size: .9rem; }
+  p { margin: .2rem 0 .4rem; color: var(--text-2); font-size: .9rem; white-space: pre-line; }
   .st { display: flex; gap: .75rem; align-items: baseline; font-size: .9rem; margin-bottom: .4rem; min-height: 1.2rem; }
   .st em { color: var(--cream); }
   .src { color: var(--muted); font-size: .75rem; margin-top: .4rem; }

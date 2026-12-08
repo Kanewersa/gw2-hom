@@ -5,7 +5,7 @@
 import { api, apiIds, wikiAsk, wikiText } from "../gw2/api.ts";
 import { CURATED_ACHIEVEMENTS, CURATED_NOTES } from "./curated.ts";
 import { DATA_VERSION, RARITIES } from "./types.ts";
-import type { AchievementPoints, Cost, CurrencyInfo, HomCategory, Mini, MiniAchievement, MiniData, Note, Offer, SourceKind } from "./types.ts";
+import type { AchievementPoints, Cost, CurrencyInfo, HomAchievement, HomCategory, Mini, MiniAchievement, MiniData, Note, Offer, SourceKind } from "./types.ts";
 
 const RENDER = "https://render.guildwars2.com/file/";
 const BOUND = new Set(["AccountBound", "SoulbindOnAcquire"]);
@@ -85,31 +85,55 @@ function lastGemStay(wikitext: string): [string, string] | undefined {
   return last ? [last[1] || "unknown", last[2] || "unknown"] : undefined;
 }
 
-/** "Hall of Monuments: Fundamentals", not the old "Hall of Monuments" category of Guild Wars 1 rewards. */
-const HOM_CATEGORY = /^Hall of Monuments\s*[:\u2013\u2014-]\s*(.+)$/;
 const HOM_GROUP = /Hall of Monuments/i;
+/**
+ * Most achievements in the Hall of Monuments categories only stand for claiming a reward. The condition is tracked by
+ * an achievement of the same name outside any category ("Bind a legendary sigil."), or by an older one ("Fractal Initiate").
+ */
+const CLAIM = /^Complete the respective achievement\(s\) and claim the reward/i;
 
 /**
- * The official Hall of Monuments categories, when the API has them: categories named "Hall of Monuments: …", or every
- * category in a "Hall of Monuments" group. Their names are matched to reward sets in src/lib/objectives.ts.
+ * The official Hall of Monuments categories: every category in the "Hall of Monuments" achievement group
+ * ("Monuments: Guild Wars 2", "Fundamentals", "Player vs. Player", "World vs. World", "Monuments: Guild Wars").
+ * Their names are matched to reward sets in src/lib/objectives.ts.
  */
-function homCategories(groups: ApiGroup[], categories: ApiCategory[], achievementById: Map<number, ApiAchievement>): HomCategory[] {
+function homCategories(
+  groups: ApiGroup[], categories: ApiCategory[], achievements: ApiAchievement[], categoryOf: Map<number, number>,
+): HomCategory[] {
   const inGroup = new Set(groups.filter((g) => HOM_GROUP.test(g.name)).flatMap((g) => g.categories));
+  const byId = new Map(achievements.map((a) => [a.id, a]));
+  const byName = new Map<string, ApiAchievement[]>();
+  for (const a of achievements) if (!CLAIM.test(a.requirement ?? "")) push(byName, a.name, a);
+  /** The achievement tracking a claim's condition: one made for the Hall of Monuments (outside any category) first, then the newest. */
+  const conditionOf = (a: ApiAchievement) =>
+    (byName.get(a.name) ?? [])
+      .filter((b) => b.id !== a.id)
+      .sort((x, y) => Number(categoryOf.has(x.id)) - Number(categoryOf.has(y.id)) || y.id - x.id)[0];
+  const lines = (s?: string) => clean(s).replace(/[ \t]+\n/g, "\n");
+
   return categories
-    .filter((c) => HOM_CATEGORY.test(c.name) || inGroup.has(c.id))
+    .filter((c) => inGroup.has(c.id))
     .sort((a, b) => a.order - b.order)
-    .map((c) => ({
-      name: c.name.match(HOM_CATEGORY)?.[1] ?? c.name,
-      icon: shortIcon(c.icon),
-      achievements: c.achievements.flatMap((e) => {
-        const a = achievementById.get(typeof e === "number" ? e : e.id);
+    .map((c) => {
+      const list: HomAchievement[] = c.achievements.flatMap((e) => {
+        const a = byId.get(typeof e === "number" ? e : e.id);
         if (!a) return [];
-        const goal = a.tiers.at(-1)?.count ?? 1;
+        const claim = CLAIM.test(a.requirement ?? "");
+        const cond = claim ? conditionOf(a) : undefined;
+        const t = cond ?? a;
+        const goal = t.tiers.at(-1)?.count ?? 1;
+        // A claim without a condition has nothing to say; the app falls back to the announced text.
         // The API leaves the count out of the text ("Kill  players."); the game puts the tier's count there.
-        const desc = clean(a.requirement || a.description).replace(/ {2}/, ` ${goal.toLocaleString("en")} `);
-        return [{ id: a.id, name: a.name, desc, goal }];
-      }),
-    }))
+        const req = claim && !cond ? "" : lines(t.requirement || t.description).replace(/ {2}/, ` ${goal.toLocaleString("en")} `);
+        // Achievements made for the Hall of Monuments explain how progress updates; older ones have flavor text there.
+        const hint = t.requirement && !categoryOf.has(t.id) ? lines(t.description) : "";
+        const desc = [req, hint].filter(Boolean).join("\n\n");
+        return [{ id: a.id, name: a.name, desc, goal, ...(cond && { track: cond.id }) }];
+      });
+      // A condition listed beside its own claim ("Monument to Fundamentals Mastery") shows once.
+      const tracked = new Set(list.map((a) => a.track));
+      return { name: c.name, icon: shortIcon(c.icon), achievements: list.filter((a) => !tracked.has(a.id)) };
+    })
     .filter((c) => c.achievements.length);
 }
 
@@ -178,7 +202,7 @@ export async function buildMiniData(progress: Progress = () => {}): Promise<Mini
     }
   }
   const achievementName = new Map(achievements.map((a) => [a.id, a.name]));
-  const hom = homCategories(groups, categories, achievementById);
+  const hom = homCategories(groups, categories, achievements, categoryOf);
 
   progress("Vendors (wiki)");
   const offersByName = readOffers(

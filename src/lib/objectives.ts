@@ -36,6 +36,8 @@ export const SETS: RewardSet[] = [
     key: "wvw", name: "World vs. World", aliases: ["WvW"], icon: ICON.wvw, mastery: 20, comingSoon: 7,
     note: "The announcement didn't show the whole list. The rest arrives with the patch.",
   },
+  // The Guild Wars 1 Hall of Monuments achievements, moved into the Hall of Monuments group at launch. API only.
+  { key: "monuments-gw1", name: "Monuments: Guild Wars", icon: ICON.hom, locked: true },
   ...LATER.map((name) => ({ key: name.toLowerCase().replace(/ /g, "-"), name, icon: "", locked: true })),
 ];
 
@@ -57,8 +59,11 @@ export interface Objective {
   progress?: (a: Account) => number | null;
   /** Opens this view from the objective card. */
   browse?: "minis";
-  /** The official Hall of Monuments achievement, once the API lists it. */
-  api?: { id: number; goal: number };
+  /**
+   * The official Hall of Monuments achievement (`id`, done once the reward is claimed) and, when it only stands for the
+   * claim, the achievement tracking its condition (`track`, counting up to `goal`).
+   */
+  api?: { id: number; goal: number; track?: number };
 }
 
 export interface Status {
@@ -68,6 +73,8 @@ export interface Status {
   done: boolean;
   /** Ticked by hand. */
   manual: boolean;
+  /** Done, but the game hasn't counted it: its reward isn't claimed yet. */
+  unclaimed?: boolean;
 }
 
 // ---------- progress sources ----------
@@ -306,26 +313,33 @@ export function objectivesOf(set: RewardSet, data: MiniData): Objective[] {
   if (!cat) return announced;
   const byName = new Map(announced.map((o) => [norm(o.name), o]));
   return cat.achievements.map((a) => {
-    const api = { id: a.id, goal: a.goal };
+    const api = { id: a.id, goal: a.goal, track: a.track };
     const o = byName.get(norm(a.name));
-    if (o) return { ...o, desc: a.desc || o.desc, api };
-    return { id: `api-${a.id}`, set: set.key, name: a.name, desc: a.desc, icon: set.icon || cat.icon, goal: a.goal, source: "Hall of Monuments achievement", needs: ["progression"], api };
+    const fromApi = { source: "Hall of Monuments achievement", needs: ["progression"] };
+    // An objective once ticked by hand now follows its achievement.
+    if (o) return { ...o, ...(!o.progress && fromApi), desc: a.desc || o.desc, api };
+    return { id: `api-${a.id}`, set: set.key, name: a.name, desc: a.desc, icon: set.icon || cat.icon, goal: a.goal, ...fromApi, api };
   });
 }
 
 /**
- * Where an objective stands. The game's own Hall of Monuments achievement wins when it says done; otherwise the
- * condition read from the account (which the game may not have credited yet), then the achievement's progress, then
- * the player's own tick.
+ * Where an objective stands. The game's own Hall of Monuments achievement wins when it says done (reward claimed);
+ * then its condition's achievement when that says done; then the condition read from the account (which the game may
+ * not have credited yet); then the condition's progress; then the player's own tick. Done without the claim is marked
+ * `unclaimed`.
  */
 export function statusOf(o: Objective, account: Account | null, ticked: Record<string, boolean>): Status {
-  const p = o.api && account?.achievements ? account.achievements.get(o.api.id) : undefined;
-  if (o.api && p?.done) return { cur: o.api.goal, goal: o.api.goal, done: true, manual: false };
+  const achievements = o.api ? account?.achievements : undefined;
+  const claim = o.api && achievements?.get(o.api.id);
+  const cond = o.api?.track !== undefined ? achievements?.get(o.api.track) : claim;
+  if (o.api && claim?.done) return { cur: o.api.goal, goal: o.api.goal, done: true, manual: false };
+  if (o.api && cond?.done) return { cur: o.api.goal, goal: o.api.goal, done: true, manual: false, unclaimed: true };
   if (o.progress) {
     const cur = account ? o.progress(account) : null;
-    if (cur !== null || !o.api || !account?.achievements) return { cur, goal: o.goal, done: cur !== null && cur >= o.goal, manual: false };
+    const done = cur !== null && cur >= o.goal;
+    if (cur !== null || !achievements) return { cur, goal: o.goal, done, manual: false, unclaimed: done && !!achievements };
   }
-  if (o.api && account?.achievements) return { cur: Math.min(p?.current ?? 0, o.api.goal), goal: o.api.goal, done: false, manual: false };
+  if (o.api && achievements) return { cur: Math.min(cond?.current ?? 0, o.api.goal), goal: o.api.goal, done: false, manual: false };
   const done = !!ticked[o.id];
   return { cur: done ? 1 : 0, goal: 1, done, manual: true };
 }

@@ -83,13 +83,20 @@ export interface CurrencyInfo {
 /** Achievement points per tier, for the total-AP objective. [counts, points, pointCap] */
 export type AchievementPoints = [number[], number[], number];
 
-/** An achievement in an official Hall of Monuments category, once the API lists them (expected from 2026-12-08). */
+/** An achievement in an official Hall of Monuments category (in the API since 2026-12-08). */
 export interface HomAchievement {
+  /** The achievement in the category. Done once its reward is claimed. */
   id: number;
   name: string;
+  /** The condition's requirement, with its count filled in. */
   desc: string;
-  /** Count of the last tier. */
+  /** Count of the condition's last tier. */
   goal: number;
+  /**
+   * The achievement tracking the condition, when the one in the category only stands for claiming the reward
+   * ("Complete the respective achievement(s) and claim the reward").
+   */
+  track?: number;
 }
 
 /** A Hall of Monuments achievement category, named like the reward set ("Fundamentals", "Player vs. Player"). */
@@ -100,7 +107,7 @@ export interface HomCategory {
 }
 
 /** Bump when MiniData changes shape, so data saved by an older build is rebuilt instead of read. */
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 export interface MiniData {
   version: typeof DATA_VERSION;
