@@ -6,8 +6,12 @@
   import { flip } from "svelte/animate";
 
   const f = app.objectives;
-  /** Release day of the Hall of Monuments. From then on the API may list the official objectives. */
-  const LAUNCH = Date.parse("2026-12-08T00:00:00Z");
+  /**
+   * Release of the Hall of Monuments: December 8. ArenaNet gave no hour; GW2 updates go live
+   * around 9:00 Pacific (17:00 UTC in winter), not at midnight. From then on the API may list
+   * the official objectives.
+   */
+  const LAUNCH = Date.parse("2026-12-08T17:00:00Z");
   const MONUMENTS = SETS[0];
 
   interface Row {
